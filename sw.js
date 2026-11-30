@@ -1,5 +1,5 @@
-/* Brain Training Games — offline service worker (cache-first, launch-page fallback) */
-const CACHE = 'brain-training-v1';
+/* Brain Training Games — offline service worker (network-first pages, cache fallback) */
+const CACHE = 'brain-training-v2';
 const ASSETS = [
   './',
   'index.html',
@@ -42,16 +42,18 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+  // Pages and same-origin files: network first so updates arrive,
+  // fall back to the cached copy when offline.
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        if (response && response.ok && new URL(event.request.url).origin === self.location.origin) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => {
+    fetch(event.request).then((response) => {
+      if (response && response.ok && url.origin === self.location.origin) {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+      }
+      return response;
+    }).catch(() => {
+      return caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+        if (cached) return cached;
         if (event.request.mode === 'navigate') return caches.match('index.html');
         return undefined;
       });
