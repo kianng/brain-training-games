@@ -1816,5 +1816,19 @@
       bbNew();
       msNew("beginner");
     </script>
+    <script>
+      /* Offline support: register the service worker (sw.js, served from
+         the site root next to this page — a worker can only control pages
+         in its own directory, so it must live at the root, not in
+         assets/). It precaches the page, icons and fonts so the hub works
+         with no connection after the first visit. Classic script,
+         same-origin only; failures (e.g. a shell that blocks workers) are
+         ignored silently. */
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>
